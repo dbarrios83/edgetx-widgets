@@ -21,14 +21,16 @@ EdgeTX widgets enhance the functionality of your transmitter, allowing you to cu
 2. Download the widget folders you need.
 3. **IMPORTANT**: Also download the **common** folder, which contains:
    - Shared utilities (`utils.lua`) required by all widgets
+   - Shared Plus Code encoder (`pluscode.lua`) used by GPSWidget
    - Icon assets (`icons/` folder) with battery, connection, and GPS satellite icons
 
 ### 2. Copy Folders to the SD Card
 1. Insert the SD card from your transmitter into your computer.
 2. Navigate to the `/WIDGETS/` directory on the SD card.
 3. Copy the widget folders you need (e.g., `BattWidget`, `Dashboard`, etc.).
-4. **REQUIRED**: Copy the **common** folder to `/WIDGETS/common/`. This folder must be present with both:
+4. **REQUIRED**: Copy the **common** folder to `/WIDGETS/common/`. This folder must be present with:
    - `utils.lua` - Shared utility functions
+   - `pluscode.lua` - Shared Plus Code encoder (required by GPSWidget)
    - `icons/` - Icon assets (battery, connection, GPS satellite icons)
 
 ### 3. Bind a Drone and Discover Sensors
@@ -87,6 +89,13 @@ The **TeleView** widget provides a compact, space-efficient telemetry display:
 - No configuration required
 
 This widget is ideal for users who want essential telemetry in a minimal layout, with the bonus of seeing last known GPS position when the connection is lost.
+
+### GPSWidget Options
+
+The **GPSWidget** supports configurable location display modes:
+- `Coordinates = ON`, `ShowPlusCode = OFF`: show latitude and longitude
+- `Coordinates = ON`, `ShowPlusCode = ON`: show latitude, longitude, and Plus Code
+- `Coordinates = OFF`, `ShowPlusCode = ON`: show Plus Code only
 
 ### Steps to Configure a New Model
 
@@ -154,6 +163,7 @@ edgetx-widgets/
 │   ├── BattWidget/
 │   ├── common/        # Shared utilities (REQUIRED)
 │   │   ├── utils.lua
+│   │   ├── pluscode.lua
 │   │   └── icons/     # Shared icon assets
 │   ├── Dashboard/
 │   ├── GPSWidget/

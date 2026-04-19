@@ -1,5 +1,6 @@
 -- Widget LUA Script: GPS Widget
 local utils = loadScript("/WIDGETS/common/utils.lua")()
+local pluscode = loadScript("/WIDGETS/common/pluscode.lua")()
 -- Displays satellite count, latitude, and longitude with small text aligned to the right
 -- Includes color-coded satellite count and satellite icon
 
@@ -19,6 +20,9 @@ local function create(zone, options)
 		gpsLAT = 0,
 		gpsLON = 0,
 		isGPSValid = true,
+        plusCode = "",
+        plusCodeLat = nil,
+        plusCodeLon = nil,
     }
 end
 
@@ -32,6 +36,19 @@ local function toDMS(value)
     local minutes = math.floor((value - degrees) * 60)
     local seconds = ((value - degrees) * 60 - minutes) * 60
     return degrees, minutes, seconds
+end
+
+local function updatePlusCode(widget)
+    if widget.gpsLAT == 0 and widget.gpsLON == 0 then
+        widget.plusCode = ""
+        return
+    end
+
+    if widget.plusCodeLat ~= widget.gpsLAT or widget.plusCodeLon ~= widget.gpsLON then
+        widget.plusCode = pluscode.toPlusCode(widget.gpsLAT, widget.gpsLON)
+        widget.plusCodeLat = widget.gpsLAT
+        widget.plusCodeLon = widget.gpsLON
+    end
 end
 
 
@@ -71,6 +88,17 @@ local function drawGpsTelemetry(widget)
 
     -- Format latitude and longitude
     local latStr, lonStr = formatLatLon(widget.gpsLAT, widget.gpsLON)
+    local showCoordinates = widget.options and widget.options.Coordinates == 1
+    local showPlusCode = widget.options and widget.options.ShowPlusCode == 1
+    local plusCodeY = yStart + midLineHeight
+
+    if showCoordinates then
+        plusCodeY = yStart + midLineHeight + (lineHeight * 2)
+    end
+
+    if showPlusCode then
+        updatePlusCode(widget)
+    end
 
     if widget.isGPSValid then
         local iconPath = "/WIDGETS/common/icons/satellite-%s.png"
@@ -78,17 +106,27 @@ local function drawGpsTelemetry(widget)
         lcd.drawBitmap(icon, xRight-22, yStart)
         lcd.drawText(xRight - 35, yStart + 2, string.format("Sats: %d", widget.gpsSATS), textStyle  + MIDSIZE)
 
-        if widget.options.Coordinates == 1 then
+        if showCoordinates then
             lcd.drawText(xRight, yStart + midLineHeight, "Lat: " .. latStr, textStyle)
-            lcd.drawText(xRight, yStart + midLineHeight + lineHeight, "Lon: " .. lonStr, textStyle)    
+            lcd.drawText(xRight, yStart + midLineHeight + lineHeight, "Lon: " .. lonStr, textStyle)
+        end
+
+        if showPlusCode then
+            lcd.drawText(xRight, plusCodeY, (widget.plusCode ~= "" and widget.plusCode or "--"), textStyle)
         end
     else
         if widget.gpsLAT == 0 and widget.gpsLON == 0 then
             lcd.drawText(xRight - 35, yStart + 2, "No GPS", textStyle + MIDSIZE)
         else
             lcd.drawText(xRight + 10, yStart + 2, "Last location: ", textStyle + MIDSIZE)
-            lcd.drawText(xRight, yStart + midLineHeight, "Lat: " .. latStr, textStyle)
-            lcd.drawText(xRight, yStart + midLineHeight + lineHeight, "Lon: " .. lonStr, textStyle)
+            if showCoordinates then
+                lcd.drawText(xRight, yStart + midLineHeight, "Lat: " .. latStr, textStyle)
+                lcd.drawText(xRight, yStart + midLineHeight + lineHeight, "Lon: " .. lonStr, textStyle)
+            end
+
+            if showPlusCode then
+                lcd.drawText(xRight, plusCodeY, (widget.plusCode ~= "" and widget.plusCode or "--"), textStyle)
+            end
         end
     end
 
@@ -108,5 +146,6 @@ return {
     refresh = refresh,
     options = {
         {"Coordinates", BOOL, 1},
-      },
+        {"ShowPlusCode", BOOL, 0},
+    },
 }
