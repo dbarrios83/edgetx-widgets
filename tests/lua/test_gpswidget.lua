@@ -3,8 +3,25 @@
 
 require("setup")
 local TelSim = require("telemetry_simulator")
+local plusCodeModule = dofile("../../widgets/common/pluscode.lua")
 
 local function setupMocks()
+  local mockUtils = {
+    satIconColor = function(sats)
+      if sats >= 9 then return "green"
+      elseif sats >= 5 then return "yellow"
+      else return "red"
+      end
+    end
+  }
+
+  _G.loadScript = function(path)
+    if path == "/WIDGETS/common/pluscode.lua" then
+      return function() return plusCodeModule end
+    end
+    return function() return mockUtils end
+  end
+
   _G.getValue = function(key)
     if key == "Sats" then
       return TelSim:getValue("GpsSATS")
@@ -48,6 +65,56 @@ local function formatDMS(value)
   local minutes = math.floor((value - degrees) * 60)
   local seconds = ((value - degrees) * 60 - minutes) * 60
   return string.format("%ddeg %d' %d\"", degrees, minutes, seconds)
+end
+
+local function hasTextPrefix(entries, prefix)
+  if not entries then
+    return false
+  end
+
+  for _, entry in ipairs(entries) do
+    if type(entry.text) == "string" and string.sub(entry.text, 1, string.len(prefix)) == prefix then
+      return true
+    end
+  end
+
+  return false
+end
+
+local function hasPlusCodeLine(entries)
+  if not entries then
+    return false
+  end
+
+  for _, entry in ipairs(entries) do
+    if type(entry.text) == "string"
+      and not string.find(entry.text, "^Lat:")
+      and not string.find(entry.text, "^Lon:")
+      and not string.find(entry.text, "^Sats:")
+      and string.find(entry.text, "^[23456789CFGHJMPQRVWX]+%+[23456789CFGHJMPQRVWX]+$") then
+      return true
+    end
+  end
+
+  return false
+end
+
+local function findPlusCodeEntry(entries)
+  if not entries then
+    return nil
+  end
+
+  for _, entry in ipairs(entries) do
+    if type(entry.text) == "string"
+      and not string.find(entry.text, "^Lat:")
+      and not string.find(entry.text, "^Lon:")
+      and not string.find(entry.text, "^Sats:")
+      and string.find(entry.text, "^[23456789CFGHJMPQRVWX]+%+[23456789CFGHJMPQRVWX]+$") then
+      return entry
+    end
+  end
+
+  return nil
 end
 
 local function testGPSWidget()
@@ -120,6 +187,34 @@ local function testGPSWidget()
   print("    Satellites: " .. TelSim:getValue("GpsSATS"))
   print("    Last Known: " .. formatDMS(37.7749) .. " N, " .. formatDMS(122.4194) .. " W")
   print("    Status: [LAST] Using last known position\n")
+
+  -- Scenario 7: Plus code display mode
+  print("[TEST] Scenario 7: Plus Code With Coordinates")
+  TelSim:setValue("GpsSATS", 12)
+  TelSim:setValue("Lat", 37.7749)
+  TelSim:setValue("Lon", -122.4194)
+  local plusWidget = GPSWidget.create(zone, {Coordinates = 1, ShowPlusCode = 1})
+  TelSim.lastText = {}
+  GPSWidget.refresh(plusWidget)
+  assert(hasTextPrefix(TelSim.lastText, "Lat: "), "Latitude should still be rendered when ShowPlusCode is enabled")
+  assert(hasTextPrefix(TelSim.lastText, "Lon: "), "Longitude should still be rendered when ShowPlusCode is enabled")
+  assert(hasPlusCodeLine(TelSim.lastText), "Plus code value should be rendered as a standalone line")
+  print("    Status: [PLUS] Coordinates and plus code rendered\n")
+
+  -- Scenario 8: Plus code without coordinates
+  print("[TEST] Scenario 8: Plus Code Without Coordinates")
+  TelSim:setValue("GpsSATS", 12)
+  TelSim:setValue("Lat", 37.7749)
+  TelSim:setValue("Lon", -122.4194)
+  local plusOnlyWidget = GPSWidget.create(zone, {Coordinates = 0, ShowPlusCode = 1})
+  TelSim.lastText = {}
+  GPSWidget.refresh(plusOnlyWidget)
+  assert(not hasTextPrefix(TelSim.lastText, "Lat: "), "Latitude should be hidden when Coordinates is disabled")
+  assert(not hasTextPrefix(TelSim.lastText, "Lon: "), "Longitude should be hidden when Coordinates is disabled")
+  local plusEntry = findPlusCodeEntry(TelSim.lastText)
+  assert(plusEntry ~= nil, "Plus code should still be rendered when Coordinates is disabled")
+  assert(plusEntry.y == 38, "Plus code should move up to the Lat line position when Coordinates is disabled")
+  print("    Status: [PLUS-ONLY] Plus code rendered at coordinate line position\n")
   
   print("  [PASS] GPSWidget tests completed\n")
 end
