@@ -32,13 +32,14 @@ edgetx-widgets/
 │   ├── TeleView/      # Compact telemetry display
 │   └── common/        # REQUIRED: Shared utilities and assets
 │       ├── utils.lua  # Typography, battery helpers, time formatting
+│       ├── pluscode.lua # Shared Plus Code encoder
 │       └── icons/     # Shared icons (battery, connection, GPS)
 ├── tests/
 │   ├── lua/           # 63 widget tests (vanilla Lua 5.1)
 │   │   ├── test_battwidget.lua    # 12 tests
 │   │   ├── test_dashboard.lua     # 11 tests
 │   │   ├── test_teleview.lua      # 16 tests
-│   │   ├── test_gpswidget.lua     # 6 tests
+│   │   ├── test_gpswidget.lua     # 8 tests
 │   │   ├── test_rxwidget.lua      # 5 tests
 │   │   ├── test_simwidget.lua     # 9 tests
 │   │   ├── test_simmodel.lua      # 4 tests
@@ -89,6 +90,7 @@ return { name = "WidgetName", options = {...}, create = create, update = update,
 ### Required Dependencies
 
 - **`widgets/common/utils.lua`**: Shared utilities for typography, battery calculations, time formatting. Load via `loadScript("/WIDGETS/common/utils.lua")()`
+- **`widgets/common/pluscode.lua`**: Shared Plus Code encoder for GPS-related widgets. Load via `loadScript("/WIDGETS/common/pluscode.lua")()`
 - **`widgets/common/icons/`**: Shared icon assets (battery, connection, GPS). Load via `Bitmap.open("/WIDGETS/common/icons/battery-full.png")`
 
 ### Typography System
@@ -224,6 +226,13 @@ if type(gps) == "table" then
 end
 ```
 
+Use the shared Plus Code module when needed:
+
+```lua
+local pluscode = loadScript("/WIDGETS/common/pluscode.lua")()
+local code = pluscode.toPlusCode(lat, lon)
+```
+
 **Critical GPS Rules:**
 - GPS may exist with `lat=0` and `lon=0` (invalid fix)
 - **Cache the last valid fix** (`lastFixLat`, `lastFixLon`) in widget state
@@ -296,4 +305,5 @@ If a widget renders QR codes:
 
 - Widget code: `/WIDGETS/WidgetName/main.lua`
 - Shared utils: `/WIDGETS/common/utils.lua`
+- Shared pluscode: `/WIDGETS/common/pluscode.lua`
 - Icons: `/WIDGETS/common/icons/*.png`

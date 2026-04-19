@@ -19,7 +19,7 @@ tests/
 │   ├── test_battwidget.lua    # BattWidget tests (12 tests)
 │   ├── test_dashboard.lua     # Dashboard tests (11 tests)
 │   ├── test_rxwidget.lua      # RXWidget tests (5 scenarios)
-│   ├── test_gpswidget.lua     # GPSWidget tests (6 scenarios)
+│   ├── test_gpswidget.lua     # GPSWidget tests (8 scenarios)
 │   ├── test_simwidget.lua     # SimWidget tests (9 tests)
 │   ├── test_simmodel.lua      # SimModel tests (4 tests)
 │   ├── test_simstick.lua      # SimStick tests (4 tests)
@@ -97,13 +97,15 @@ lua test_teleview.lua     # TeleView compact display tests
    - Critical signal loss (-105dBm)
    - Antenna failure (single antenna)
 
-4. **GPSWidget** (6 scenarios):
+4. **GPSWidget** (8 scenarios):
    - Strong GPS lock (16 satellites)
    - Medium lock (9 satellites)
    - Weak lock (4 satellites)
    - No GPS lock (0 satellites)
    - Initializing (2 satellites)
    - Lost lock with last position
+   - Plus Code with coordinates
+   - Plus Code without coordinates
 
 5. **SimWidget** (9 tests):
    - Module structure validation
